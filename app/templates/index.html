@@ -1,45 +1,25 @@
 {% extends "base.html" %}
-
 {% block title %}Главная — Super Model Viewer{% endblock %}
-
 {% block content %}
 <div class="container mt-5">
     <div class="row justify-content-center">
         <div class="col-md-8 text-center">
-            <h1 class="display-4 mb-4">
-                <i class="bi bi-box"></i> Super Model Viewer
-            </h1>
-            <p class="lead mb-4">
-                Загружайте 3D-модели, конвертируйте их в AR-формат и просматривайте на ПК.
-            </p>
+            <h1 class="display-4 mb-4"><i class="bi bi-box"></i> Super Model Viewer</h1>
+            <p class="lead mb-4">Загружайте 3D-модели, конвертируйте их в AR-формат и просматривайте на ПК.</p>
             <div class="d-grid gap-3 d-sm-flex justify-content-sm-center">
-                <a href="#" class="btn btn-primary btn-lg px-4">Войти</a>
-                <a href="#" class="btn btn-outline-secondary btn-lg px-4">Регистрация</a>
+                {% if current_user.is_authenticated %}
+                    <a href="#" class="btn btn-primary btn-lg px-4">Мои ассеты</a>
+                {% else %}
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-lg px-4">Войти</a>
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-outline-secondary btn-lg px-4">Регистрация</a>
+                {% endif %}
             </div>
         </div>
     </div>
     <div class="row mt-5">
-        <div class="col-md-4">
-            <div class="card h-100"><div class="card-body text-center">
-                <i class="bi bi-cloud-upload display-4 text-primary"></i>
-                <h5 class="card-title mt-3">Загрузка моделей</h5>
-                <p class="card-text">FBX, OBJ, glTF. Автоматическая конвертация в AR-формат.</p>
-            </div></div>
-        </div>
-        <div class="col-md-4">
-            <div class="card h-100"><div class="card-body text-center">
-                <i class="bi bi-camera display-4 text-primary"></i>
-                <h5 class="card-title mt-3">AR-просмотр</h5>
-                <p class="card-text">AR на ПК через веб-камеру.</p>
-            </div></div>
-        </div>
-        <div class="col-md-4">
-            <div class="card h-100"><div class="card-body text-center">
-                <i class="bi bi-download display-4 text-primary"></i>
-                <h5 class="card-title mt-3">Экспорт</h5>
-                <p class="card-text">Скачивание GLB-файлов.</p>
-            </div></div>
-        </div>
+        <div class="col-md-4"><div class="card h-100"><div class="card-body text-center"><i class="bi bi-cloud-upload display-4 text-primary"></i><h5 class="card-title mt-3">Загрузка</h5><p class="card-text">FBX, OBJ, glTF. Автоматическая конвертация.</p></div></div></div>
+        <div class="col-md-4"><div class="card h-100"><div class="card-body text-center"><i class="bi bi-camera display-4 text-primary"></i><h5 class="card-title mt-3">AR-просмотр</h5><p class="card-text">AR на ПК через веб-камеру.</p></div></div></div>
+        <div class="col-md-4"><div class="card h-100"><div class="card-body text-center"><i class="bi bi-download display-4 text-primary"></i><h5 class="card-title mt-3">Экспорт</h5><p class="card-text">Скачивание GLB-файлов.</p></div></div></div>
     </div>
 </div>
 {% endblock %}
