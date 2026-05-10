@@ -8,6 +8,8 @@ from app.assets.forms import AssetUploadForm
 from app.models.asset import Asset
 from app.extensions import db
 from app.utils.file_helpers import save_uploaded_file, allowed_file
+from app.models.conversion_task import ConversionTask
+import threading
 
 
 @bp.route('/dashboard')
@@ -40,8 +42,14 @@ def upload():
                     description=form.description.data or None
                 )
                 db.session.add(asset)
+                db.session.flush()
+                task = ConversionTask(asset_id=asset.id, task_type='fbx_to_glb', status='pending')
+                db.session.add(task)
                 db.session.commit()
-                flash('Файл успешно загружен!', 'success')
+                from app.conversion.tasks import process_conversion_task
+                thread = threading.Thread(target=process_conversion_task, args=(task.id,), daemon=True)
+                thread.start()
+                flash('Файл загружен и поставлен в очередь на обработку', 'success')
                 return redirect(url_for('assets.dashboard'))
             except Exception as e:
                 db.session.rollback()
