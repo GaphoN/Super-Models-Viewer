@@ -1,6 +1,6 @@
 """Маршруты для управления ассетами."""
 import os
-from flask import render_template, redirect, url_for, flash, request, current_app
+from flask import render_template, redirect, url_for, flash, request, current_app, jsonify
 from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
 from app.assets import bp
@@ -57,3 +57,32 @@ def upload():
         else:
             flash('Недопустимый формат файла', 'danger')
     return render_template('assets/upload.html', form=form)
+
+
+@bp.route('/asset/<int:id>')
+@login_required
+def detail(id):
+    asset = Asset.query.get_or_404(id)
+    if asset.user_id != current_user.id:
+        flash('Доступ запрещён', 'danger')
+        return redirect(url_for('assets.dashboard'))
+    return render_template('assets/detail.html', asset=asset)
+
+
+@bp.route('/asset/<int:id>/delete', methods=['GET', 'POST'])
+@login_required
+def delete(id):
+    asset = Asset.query.get_or_404(id)
+    if asset.user_id != current_user.id:
+        return jsonify({'error': 'Accrss denied'}), 403
+    try:
+        if asset.original_path and os.path.exists(asset.original_path):
+            os.remove(asset.original_path)
+        if asset.glb_path and os.path.exists(asset.glb_path):
+            os.remove(asset.glb_path)
+        db.session.delete(asset)
+        db.session.commit()
+        flash('Ассет удалён', 'success')
+    except Exception as e:
+        flash(f'Ошибка: {str(e)}', 'danger')
+    return redirect(url_for('assets.dashboard'))
