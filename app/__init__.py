@@ -30,6 +30,9 @@ def create_app(config_class=Config):
     from app.auth import bp as auth_bp
     app.register_blueprint(auth_bp, url_prefix='/auth')
 
+    from app.assets import bp as assets_bp
+    app.register_blueprint(assets_bp, url_prefix='/assets')
+
     @app.route('/')
     def index():
         from flask_login import current_user

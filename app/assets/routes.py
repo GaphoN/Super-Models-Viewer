@@ -1,0 +1,51 @@
+"""Маршруты для управления ассетами."""
+import os
+from flask import render_template, redirect, url_for, flash, request, current_app
+from flask_login import login_required, current_user
+from werkzeug.utils import secure_filename
+from app.assets import bp
+from app.assets.forms import AssetUploadForm
+from app.models.asset import Asset
+from app.extensions import db
+from app.utils.file_helpers import save_uploaded_file, allowed_file
+
+
+@bp.route('/dashboard')
+@login_required
+def dashboard():
+    """Панель управления ассетами пользователя."""
+    page = request.args.get('page', 1, type=int)
+    query = Asset.query.filter_by(user_id=current_user.id).order_by(Asset.created_at.desc())
+    assets = query.paginate(page=page, per_page=12)
+    return render_template('assets/dashboard.html', assets=assets)
+
+
+@bp.route('/upload', methods=['GET', 'POST'])
+@login_required
+def upload():
+    """Страница загрузки нового ассета."""
+    form = AssetUploadForm()
+    if form.validate_on_submit():
+        file = form.asset_file.data
+        if file and allowed_file(file.filename):
+            try:
+                filepath = save_uploaded_file(file, current_app.config['UPLOAD_FOLDER'])
+                asset = Asset(
+                    user_id=current_user.id,
+                    original_filename=secure_filename(file.filename),
+                    original_path=filepath,
+                    file_size=os.path.getsize(filepath),
+                    status='pending',
+                    display_name=form.display_name.data or None,
+                    description=form.description.data or None
+                )
+                db.session.add(asset)
+                db.session.commit()
+                flash('Файл успешно загружен!', 'success')
+                return redirect(url_for('assets.dashboard'))
+            except Exception as e:
+                db.session.rollback()
+                flash(f'Ошибка при загрузке: {str(e)}', 'danger')
+        else:
+            flash('Недопустимый формат файла', 'danger')
+    return render_template('assets/upload.html', form=form)

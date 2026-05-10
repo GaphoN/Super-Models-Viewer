@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Мои ассеты — Super Model Viewer{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-collection"></i> Мои 3D-модели</h2>
+        <a href="{{ url_for('assets.upload') }}" class="btn btn-primary"><i class="bi bi-cloud-upload"></i> Загрузить</a>
+    </div>
+    {% if assets.items %}
+        <div class="card"><div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead class="table-light"><tr><th></th><th>Название</th><th>Размер</th><th>Статус</th><th>Загружен</th></tr></thead>
+                <tbody>
+                    {% for asset in assets.items %}
+                    <tr>
+                        <td><i class="bi bi-box text-muted" style="font-size: 2rem;"></i></td>
+                        <td>{{ asset.get_display_name() }}</td>
+                        <td>{{ asset.get_formatted_size() }}</td>
+                        <td>
+                            {% if asset.status == 'completed' %}<span class="badge bg-success">Готов</span>
+                            {% elif asset.status == 'processing' %}<span class="badge bg-warning">Обработка</span>
+                            {% elif asset.status == 'failed' %}<span class="badge bg-danger">Ошибка</span>
+                            {% else %}<span class="badge bg-secondary">В очереди</span>{% endif %}
+                        </td>
+                        <td>{{ asset.created_at.strftime('%d.%m.%Y') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div></div>
+    {% else %}
+        <div class="card"><div class="card-body text-center py-5">
+            <i class="bi bi-inbox display-1 text-muted"></i><h4>Нет загруженных моделей</h4>
+            <a href="{{ url_for('assets.upload') }}" class="btn btn-primary">Загрузить первую</a>
+        </div></div>
+    {% endif %}
+</div>
+{% endblock %}
