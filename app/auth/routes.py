@@ -17,7 +17,7 @@ def login():
             (User.username == form.username.data) | (User.email == form.username.data)
         ).first()
 
-        if user and user.verify_password(form.password.data):
+        if user and user.check_password(form.password.data):
             login_user(user, remember=form.remember_me.data)
             user.update_last_login()
             flash(f'Добро пожаловать, {user.username}!', 'success')

@@ -38,15 +38,35 @@
             </div>
         </div>
         <div class="col-md-4">
-            <div class="card"><div class="card-header"><h5>Действия</h5></div>
+            <div class="card">
+                <div class="card-header"><h5>Действия</h5></div>
                 <div class="card-body">
                     {% if asset.is_ready() %}
                         <div class="d-grid gap-2">
+                            <!-- AR-просмотр -->
+                            <a href="{{ url_for('ar_preview.web_ar_viewer', asset_id=asset.id) }}"
+                                class="btn btn-success">
+                                <i class="bi bi-camera"></i> AR-просмотр
+                            </a>
+
+                            <!-- 3D-предпросмотр -->
                             <button class="btn btn-outline-primary" onclick="open3DViewer({{ asset.id }})">
                                 <i class="bi bi-eye"></i> 3D-предпросмотр
                             </button>
+
+                            <!-- Скачать -->
+                            <a href="{{ url_for('assets.download', id=asset.id) }}"
+                               class="btn btn-outline-secondary">
+                                <i class="bi bi-download"></i> Скачать GLB
+                            </a>
+                        </div>
+                    {% else %}
+                        <div class="text-center text-muted py-3">
+                            <i class="bi bi-hourglass-split"></i>
+                            Модель ещё не готова
                         </div>
                     {% endif %}
+
                     <hr>
                     <button class="btn btn-outline-danger w-100" onclick="deleteAsset({{ asset.id }})">
                         <i class="bi bi-trash"></i> Удалить
