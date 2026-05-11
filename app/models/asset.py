@@ -18,6 +18,8 @@ class Asset(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     processed_at = db.Column(db.DateTime, nullable=True)
+    conversion_tasks = db.relationship('ConversionTask', back_populates='asset', lazy='dynamic',
+                                       cascade='all, delete-orphan')
 
     user = db.relationship('User', backref='assets')
 

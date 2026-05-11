@@ -1,12 +1,5 @@
-/**
- * 3D-просмотрщик моделей на Three.js.
- * Открывается в модальном окне при нажатии кнопки "3D-предпросмотр".
- */
+// app/static/js/desktop/viewer3d.js
 
-/**
- * Открывает модальное окно и загружает 3D-модель.
- * @param {number} assetId - ID ассета для загрузки
- */
 async function open3DViewer(assetId) {
     const modal = new bootstrap.Modal(document.getElementById('viewer3dModal'));
     modal.show();
@@ -15,7 +8,6 @@ async function open3DViewer(assetId) {
     container.innerHTML = '<div class="text-center text-white p-5"><div class="spinner-border"></div><p>Загрузка...</p></div>';
 
     try {
-        // Получаем URL модели через API
         const response = await fetch(`/ar/api/model/${assetId}`);
         const data = await response.json();
         if (!data.glb_url) throw new Error('Модель не найдена');
@@ -25,56 +17,92 @@ async function open3DViewer(assetId) {
     }
 }
 
-/**
- * Инициализирует Three.js сцену и загружает модель.
- * @param {HTMLElement} container - DOM-элемент для рендерера
- * @param {string} modelUrl - URL GLB-файла
- */
 async function initViewer(container, modelUrl) {
     container.innerHTML = '';
 
-    // Создаём сцену
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x2a2a2a);
 
-    // Камера
     const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
     camera.position.set(2, 1, 3);
 
-    // Рендерер
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.shadowMap.enabled = true;
     container.appendChild(renderer.domElement);
 
-    // Управление (вращение, масштаб)
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
     controls.autoRotate = true;
+    controls.autoRotateSpeed = 1.5;
+    controls.enableZoom = true;
+    controls.enablePan = true;
+    controls.target.set(0, 0.5, 0);
 
-    // Освещение
     scene.add(new THREE.AmbientLight(0x404060));
-    const light = new THREE.DirectionalLight(0xffffff, 1);
-    light.position.set(1, 2, 1);
-    scene.add(light);
 
-    // Загружаем модель
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+    dirLight.position.set(1, 2, 1);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
+
+    const backLight = new THREE.PointLight(0x4466ff, 0.5);
+    backLight.position.set(-1, 0.5, -1);
+    scene.add(backLight);
+
+    const gridHelper = new THREE.GridHelper(10, 20, 0x888888, 0x444444);
+    gridHelper.position.y = -0.5;
+    scene.add(gridHelper);
+
     const loader = new THREE.GLTFLoader();
-    loader.load(modelUrl, (gltf) => {
-        const model = gltf.scene;
-        const box = new THREE.Box3().setFromObject(model);
-        const size = box.getSize(new THREE.Vector3());
-        const maxDim = Math.max(size.x, size.y, size.z);
-        model.scale.setScalar(2 / maxDim);
-        scene.add(model);
-    });
+    loader.load(
+        modelUrl,
+        (gltf) => {
+            const model = gltf.scene;
+            const box = new THREE.Box3().setFromObject(model);
+            const size = box.getSize(new THREE.Vector3());
+            const center = box.getCenter(new THREE.Vector3());
+            const maxDim = Math.max(size.x, size.y, size.z);
+            const scale = 2.0 / maxDim;
+            model.scale.setScalar(scale);
+            model.position.sub(center.multiplyScalar(scale));
+            model.position.y += size.y * scale / 2;
 
-    // Анимация
+            model.traverse((node) => {
+                if (node.isMesh) {
+                    node.castShadow = true;
+                    node.receiveShadow = true;
+                }
+            });
+
+            scene.add(model);
+            controls.target.copy(center.multiplyScalar(scale));
+        },
+        (xhr) => {
+            const percent = Math.floor((xhr.loaded / xhr.total) * 100);
+            console.log('Загрузка: ' + percent + '%');
+        },
+        (error) => {
+            console.error('Ошибка загрузки модели:', error);
+        }
+    );
+
     function animate() {
         requestAnimationFrame(animate);
         controls.update();
         renderer.render(scene, camera);
     }
     animate();
+
+    const resizeObserver = new ResizeObserver(() => {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        renderer.setSize(w, h);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+    });
+    resizeObserver.observe(container);
 }
 
 window.open3DViewer = open3DViewer;

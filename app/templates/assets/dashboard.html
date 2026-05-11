@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Мои ассеты — Super Model Viewer{% endblock %}
+{% block title %}Мои ассеты{% endblock %}
 {% block content %}
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -9,12 +9,15 @@
     {% if assets.items %}
         <div class="card"><div class="card-body p-0">
             <table class="table table-hover mb-0">
-                <thead class="table-light"><tr><th></th><th>Название</th><th>Размер</th><th>Статус</th><th>Загружен</th></tr></thead>
+                <thead class="table-light"><tr><th></th><th>Название</th><th>Размер</th><th>Статус</th><th>Загружен</th><th>Действия</th></tr></thead>
                 <tbody>
                     {% for asset in assets.items %}
                     <tr>
                         <td><i class="bi bi-box text-muted" style="font-size: 2rem;"></i></td>
-                        <td>{{ asset.get_display_name() }}</td>
+                        <td>
+                            <a href="{{ url_for('assets.detail', id=asset.id) }}">{{ asset.get_display_name() }}</a>
+                            {% if asset.description %}<br><small class="text-muted">{{ asset.description|truncate(100) }}</small>{% endif %}
+                        </td>
                         <td>{{ asset.get_formatted_size() }}</td>
                         <td>
                             {% if asset.status == 'completed' %}<span class="badge bg-success">Готов</span>
@@ -23,6 +26,14 @@
                             {% else %}<span class="badge bg-secondary">В очереди</span>{% endif %}
                         </td>
                         <td>{{ asset.created_at.strftime('%d.%m.%Y') }}</td>
+                        <td>
+                            <a href="{{ url_for('assets.detail', id=asset.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a>
+                            {% if asset.is_ready() %}
+                                <a href="{{ url_for('ar_preview.web_ar_viewer', asset_id=asset.id) }}" class="btn btn-sm btn-outline-success"><i class="bi bi-camera"></i></a>
+                                <a href="{{ url_for('assets.download', id=asset.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-download"></i></a>
+                            {% endif %}
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteAsset({{ asset.id }})"><i class="bi bi-trash"></i></button>
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -30,9 +41,21 @@
         </div></div>
     {% else %}
         <div class="card"><div class="card-body text-center py-5">
-            <i class="bi bi-inbox display-1 text-muted"></i><h4>Нет загруженных моделей</h4>
-            <a href="{{ url_for('assets.upload') }}" class="btn btn-primary">Загрузить первую</a>
+            <i class="bi bi-inbox display-1 text-muted"></i>
+            <h4>Нет загруженных моделей</h4>
+            <a href="{{ url_for('assets.upload') }}" class="btn btn-primary">Загрузить</a>
         </div></div>
     {% endif %}
 </div>
+<script>
+function deleteAsset(id) {
+    if (confirm('Удалить ассет?')) {
+        const f = document.createElement('form');
+        f.method = 'POST';
+        f.action = '/assets/asset/' + id + '/delete';
+        document.body.appendChild(f);
+        f.submit();
+    }
+}
+</script>
 {% endblock %}

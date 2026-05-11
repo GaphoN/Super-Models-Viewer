@@ -30,6 +30,7 @@ def process_conversion_task(task_id):
 
             upload_folder = current_app.config['UPLOAD_FOLDER']
             glb_path = os.path.join(upload_folder, 'glb', f'{asset.id}.glb')
+            glb_path = os.path.relpath(glb_path, os.path.join(current_app.root_path, 'static'))
 
             success, error = convert_fbx_to_glb(asset.original_path, glb_path)
 

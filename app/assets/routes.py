@@ -86,3 +86,18 @@ def delete(id):
     except Exception as e:
         flash(f'Ошибка: {str(e)}', 'danger')
     return redirect(url_for('assets.dashboard'))
+
+
+@bp.route('asset/<int:id>/download')
+@login_required
+def download(id):
+    from flask import send_file
+    asset = Asset.query.get_or_404(id)
+    if asset.user_id != current_user.id:
+        flash('Доступ запрещён', 'danger')
+        return redirect(url_for('assets.dashboard'))
+    if not asset.is_ready():
+        flash('Модель не готова', 'warning')
+        return redirect(url_for('assets.detail', id=id))
+    return send_file(asset.glb_path, as_attachment=True,
+                     download_name=f"{asset.original_filename.rsplit('.', 1)[0]}.glb")

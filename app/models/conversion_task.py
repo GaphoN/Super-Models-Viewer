@@ -14,7 +14,7 @@ class ConversionTask(db.Model):
     started_at = db.Column(db.DateTime, nullable=True)
     completed_at = db.Column(db.DateTime, nullable=True)
 
-    asset = db.relationship('Asset', backref='conversion_task')
+    asset = db.relationship('Asset', back_populates='conversion_tasks')
 
     def __repr__(self):
         return f'<ConversionTask {self.id}> - {self.status}'

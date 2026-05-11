@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}500 — Ошибка сервера{% endblock %}
+{% block content %}
+<div class="container mt-5 text-center">
+    <h1 class="display-1 text-muted">500</h1>
+    <h3>Внутренняя ошибка сервера</h3>
+    <a href="{{ url_for('index') }}" class="btn btn-primary">На главную</a>
+</div>
+{% endblock %}

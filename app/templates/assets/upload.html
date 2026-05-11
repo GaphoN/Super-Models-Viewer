@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Загрузка — Super Model Viewer{% endblock %}
+{% block title %}Загрузка модели{% endblock %}
 {% block content %}
 <div class="container mt-4">
     <div class="row justify-content-center"><div class="col-md-8"><div class="card">
@@ -7,6 +7,7 @@
         <div class="card-body">
             <form method="POST" enctype="multipart/form-data">
                 {{ form.hidden_tag() }}
+
                 <div class="upload-zone mb-4" id="dropZone">
                     <div class="text-center">
                         <i class="bi bi-cloud-arrow-up display-3 text-primary"></i>
@@ -16,15 +17,27 @@
                         <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('fileInput').click()">Выбрать файл</button>
                     </div>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label">Название модели</label>
-                    {{ form.display_name(class="form-control", placeholder="Оставьте пустым для имени файла") }}
+
+                <div id="fileInfo" class="alert alert-info d-none">
+                    <span id="fileName"></span>
                 </div>
+
                 <div class="mb-3">
-                    <label class="form-label">Описание</label>
-                    {{ form.description(class="form-control", rows="3", placeholder="Описание модели...") }}
+                    <label class="form-label"><i class="bi bi-pencil"></i> Название модели</label>
+                    {{ form.display_name(class="form-control", placeholder="Оставьте пустым для использования имени файла") }}
+                    <small class="text-muted">Если оставить пустым, будет использоваться оригинальное имя файла</small>
                 </div>
-                <div class="alert alert-info small"><strong>Форматы:</strong> FBX, OBJ, glTF, GLB, ZIP до 100 МБ</div>
+
+                <div class="mb-3">
+                    <label class="form-label"><i class="bi bi-card-text"></i> Описание</label>
+                    {{ form.description(class="form-control", rows="3", placeholder="Добавьте описание модели...") }}
+                </div>
+
+                <div class="alert alert-info small">
+                    <strong>Поддерживаемые форматы:</strong> FBX, OBJ, glTF, GLB, ZIP<br>
+                    <strong>Максимальный размер:</strong> 100 MB
+                </div>
+
                 <div class="d-flex gap-2">
                     {{ form.submit(class="btn btn-primary") }}
                     <a href="{{ url_for('assets.dashboard') }}" class="btn btn-secondary">Отмена</a>
@@ -33,4 +46,15 @@
         </div>
     </div></div></div>
 </div>
+<script src="{{ url_for('static', filename='js/desktop/upload.js') }}"></script>
+<script>
+document.getElementById('fileInput').addEventListener('change', function() {
+    const info = document.getElementById('fileInfo');
+    const name = document.getElementById('fileName');
+    if (this.files.length > 0) {
+        name.textContent = 'Выбран файл: ' + this.files[0].name;
+        info.classList.remove('d-none');
+    }
+});
+</script>
 {% endblock %}
