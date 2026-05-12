@@ -1,5 +1,185 @@
 {% extends "base.html" %}
+
 {% block title %}{{ asset.get_display_name() }} — Детали{% endblock %}
+
+{% block styles %}
+{{ super() }}
+<style>
+    /* Стили для модального окна 3D-просмотрщика */
+    #viewer3dModal .modal-content {
+        background: #1a1a2e;
+        border: 1px solid #2a2a3e;
+        border-radius: 16px;
+        overflow: hidden;
+    }
+
+    #viewer3dModal .modal-header {
+        background: linear-gradient(135deg, #16213e, #0f3460);
+        color: white;
+        border-bottom: none;
+        padding: 12px 20px;
+    }
+
+    #viewer3dModal .modal-header h5 {
+        font-weight: 600;
+        letter-spacing: 0.5px;
+    }
+
+    #viewer3dModal .btn-close {
+        filter: invert(1);
+    }
+
+    #viewer3dContainer {
+        position: relative;
+        background: radial-gradient(circle at center, #1a1a2e 0%, #0a0a15 100%);
+    }
+
+    /* Панель управления в правом нижнем углу */
+    .viewer-controls-hint {
+        position: absolute;
+        bottom: 20px;
+        right: 20px;
+        background: rgba(0, 0, 0, 0.75);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 16px 20px;
+        color: #ccc;
+        font-size: 13px;
+        line-height: 1.8;
+        z-index: 10;
+        pointer-events: none;
+        transition: opacity 0.5s;
+    }
+
+    .viewer-controls-hint .hint-title {
+        color: #fff;
+        font-weight: 600;
+        font-size: 14px;
+        margin-bottom: 8px;
+        letter-spacing: 0.5px;
+    }
+
+    .viewer-controls-hint kbd {
+        background: rgba(255, 255, 255, 0.15);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 4px;
+        padding: 2px 7px;
+        font-size: 11px;
+        color: #fff;
+        margin: 0 2px;
+    }
+
+    .viewer-controls-hint .hint-icon {
+        display: inline-block;
+        width: 20px;
+        text-align: center;
+        margin-right: 6px;
+        opacity: 0.7;
+    }
+
+    /* Загрузка */
+    .viewer-loading {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        color: white;
+    }
+
+    .viewer-loading .spinner-border {
+        width: 3rem;
+        height: 3rem;
+        color: #0d6efd;
+    }
+
+    .viewer-loading p {
+        margin-top: 16px;
+        opacity: 0.8;
+    }
+
+    /* Прогресс-бар загрузки */
+    .viewer-progress {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: rgba(255, 255, 255, 0.1);
+        z-index: 20;
+    }
+
+    .viewer-progress-bar {
+        height: 100%;
+        background: linear-gradient(90deg, #0d6efd, #6610f2);
+        transition: width 0.3s;
+        width: 0%;
+    }
+
+    /* Сообщение об ошибке */
+    .viewer-error {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        color: #dc3545;
+        text-align: center;
+        padding: 20px;
+    }
+
+    .viewer-error i {
+        font-size: 3rem;
+        margin-bottom: 16px;
+    }
+
+    /* Индикатор полигонов */
+    .viewer-stats {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        background: rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(10px);
+        border-radius: 8px;
+        padding: 8px 14px;
+        color: #aaa;
+        font-size: 12px;
+        z-index: 10;
+        pointer-events: none;
+    }
+
+    .viewer-stats span {
+        color: #0d6efd;
+        font-weight: 600;
+    }
+
+    /* Кнопка полноэкранного режима */
+    .viewer-fullscreen-btn {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        background: rgba(0, 0, 0, 0.6);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 8px;
+        color: white;
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        z-index: 10;
+        transition: all 0.2s;
+    }
+
+    .viewer-fullscreen-btn:hover {
+        background: rgba(13, 110, 253, 0.5);
+        border-color: #0d6efd;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container mt-4">
     <nav><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ url_for('assets.dashboard') }}">Ассеты</a></li><li class="breadcrumb-item active">{{ asset.get_display_name() }}</li></ol></nav>
@@ -14,6 +194,7 @@
                         <tr><th>Статус</th><td>
                             {% if asset.status == 'completed' %}<span class="badge bg-success">Готов</span>
                             {% elif asset.status == 'processing' %}<span class="badge bg-warning">Обработка</span>
+                            {% elif asset.status == 'failed' %}<span class="badge bg-danger">Ошибка</span>
                             {% else %}<span class="badge bg-secondary">{{ asset.status }}</span>{% endif %}
                         </td></tr>
                         {% if asset.error_message %}<tr><th>Ошибка</th><td class="text-danger">{{ asset.error_message }}</td></tr>{% endif %}
@@ -28,9 +209,15 @@
                 <div class="card-body">
                     {% if asset.is_ready() %}
                         <div class="d-grid gap-2">
-                            <a href="{{ url_for('ar_preview.web_ar_viewer', asset_id=asset.id) }}" class="btn btn-success"><i class="bi bi-camera"></i> AR-просмотр</a>
-                            <button class="btn btn-outline-primary" onclick="open3DViewer({{ asset.id }})"><i class="bi bi-eye"></i> 3D-предпросмотр</button>
-                            <a href="{{ url_for('assets.download', id=asset.id) }}" class="btn btn-outline-secondary"><i class="bi bi-download"></i> Скачать GLB</a>
+                            <a href="{{ url_for('ar_preview.web_ar_viewer', asset_id=asset.id) }}" class="btn btn-success">
+                                <i class="bi bi-camera"></i> AR-просмотр
+                            </a>
+                            <button class="btn btn-outline-primary" onclick="open3DViewer({{ asset.id }})">
+                                <i class="bi bi-eye"></i> 3D-предпросмотр
+                            </button>
+                            <a href="{{ url_for('assets.download', id=asset.id) }}" class="btn btn-outline-secondary">
+                                <i class="bi bi-download"></i> Скачать GLB
+                            </a>
                         </div>
                     {% endif %}
                     <hr>
@@ -40,16 +227,65 @@
         </div>
     </div>
 </div>
+
+<!-- Модальное окно 3D-просмотра -->
 <div class="modal fade" id="viewer3dModal" tabindex="-1">
-    <div class="modal-dialog modal-xl"><div class="modal-content">
-        <div class="modal-header"><h5>3D: {{ asset.get_display_name() }}</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
-        <div class="modal-body p-0"><div id="viewer3dContainer" style="width:100%;height:70vh;background:#2a2a2a;"></div></div>
-    </div></div>
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-box me-2"></i>{{ asset.get_display_name() }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div id="viewer3dContainer" style="width:100%;height:70vh;">
+                    <!-- Начальная загрузка -->
+                    <div class="viewer-loading">
+                        <div class="spinner-border"></div>
+                        <p>Загрузка модели...</p>
+                    </div>
+
+                    <!-- Статистика -->
+                    <div class="viewer-stats" style="display:none;">
+                        Полигонов: <span id="polyCount">—</span>
+                    </div>
+
+                    <!-- Кнопка полноэкранного режима -->
+                    <div class="viewer-fullscreen-btn" onclick="toggleFullscreen()" title="Полный экран (F)">
+                        <i class="bi bi-arrows-fullscreen"></i>
+                    </div>
+
+                    <!-- Подсказки управления -->
+                    <div class="viewer-controls-hint" style="display:none;">
+                        <div class="hint-title">
+                            <i class="bi bi-mouse"></i> Управление
+                        </div>
+                        <div><span class="hint-icon">🖱️</span> Вращение — левая кнопка</div>
+                        <div><span class="hint-icon">🔍</span> Масштаб — колёсико</div>
+                        <div><span class="hint-icon">✋</span> Перемещение — правая кнопка</div>
+                        <div><span class="hint-icon">📱</span> Сброс вида — <kbd>R</kbd></div>
+                        <div style="margin-top:6px; opacity:0.5; font-size:11px;">
+                            Исчезнет через 8 секунд
+                        </div>
+                    </div>
+
+                    <!-- Прогресс-бар -->
+                    <div class="viewer-progress">
+                        <div class="viewer-progress-bar" id="viewerProgressBar"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
+
+<!-- Three.js -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="{{ url_for('static', filename='js/desktop/viewer3d.js') }}"></script>
+
 <script>
 function deleteAsset(id) {
     if (confirm('Удалить ассет?')) {
@@ -60,5 +296,22 @@ function deleteAsset(id) {
         f.submit();
     }
 }
+
+function toggleFullscreen() {
+    const container = document.getElementById('viewer3dContainer');
+    if (document.fullscreenElement) {
+        document.exitFullscreen();
+    } else {
+        container.requestFullscreen();
+    }
+}
+
+// Обработка клавиши F для полноэкранного режима
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'f' && document.getElementById('viewer3dModal').classList.contains('show')) {
+        e.preventDefault();
+        toggleFullscreen();
+    }
+});
 </script>
 {% endblock %}

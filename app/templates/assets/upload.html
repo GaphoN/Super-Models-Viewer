@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Загрузка модели{% endblock %}
+{% block title %}Загрузка — Super Models Viewer{% endblock %}
 {% block content %}
 <div class="container mt-4">
     <div class="row justify-content-center"><div class="col-md-8"><div class="card">
@@ -7,37 +7,40 @@
         <div class="card-body">
             <form method="POST" enctype="multipart/form-data">
                 {{ form.hidden_tag() }}
-
                 <div class="upload-zone mb-4" id="dropZone">
                     <div class="text-center">
                         <i class="bi bi-cloud-arrow-up display-3 text-primary"></i>
                         <h5>Перетащите файл сюда</h5>
                         <p class="text-muted">или нажмите для выбора</p>
                         {{ form.asset_file(class="form-control d-none", id="fileInput", accept=".fbx,.obj,.gltf,.glb,.zip") }}
-                        <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('fileInput').click()">Выбрать файл</button>
+                        <button type="button" class="btn btn-outline-primary" onclick="event.stopPropagation(); document.getElementById('fileInput').click()">Выбрать файл</button>
                     </div>
                 </div>
 
-                <div id="fileInfo" class="alert alert-info d-none">
-                    <span id="fileName"></span>
+                <!-- ИНФОРМАЦИЯ О ВЫБРАННОМ ФАЙЛЕ -->
+                <div id="fileInfo" class="file-info-box d-none">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-file-earmark-check fs-4 me-2"></i>
+                        <div>
+                            <strong>Выбран файл:</strong>
+                            <span id="fileName" class="ms-1"></span>
+                            <br>
+                            <small class="text-muted">
+                                Размер: <span id="fileSize"></span>
+                            </small>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label"><i class="bi bi-pencil"></i> Название модели</label>
-                    {{ form.display_name(class="form-control", placeholder="Оставьте пустым для использования имени файла") }}
-                    <small class="text-muted">Если оставить пустым, будет использоваться оригинальное имя файла</small>
+                    <label class="form-label">Название модели</label>
+                    {{ form.display_name(class="form-control", placeholder="Оставьте пустым для имени файла") }}
                 </div>
-
                 <div class="mb-3">
-                    <label class="form-label"><i class="bi bi-card-text"></i> Описание</label>
-                    {{ form.description(class="form-control", rows="3", placeholder="Добавьте описание модели...") }}
+                    <label class="form-label">Описание</label>
+                    {{ form.description(class="form-control", rows="3", placeholder="Описание модели...") }}
                 </div>
-
-                <div class="alert alert-info small">
-                    <strong>Поддерживаемые форматы:</strong> FBX, OBJ, glTF, GLB, ZIP<br>
-                    <strong>Максимальный размер:</strong> 100 MB
-                </div>
-
+                <div class="info-box small"><strong>Форматы:</strong> FBX, OBJ, glTF, GLB, ZIP до 100 МБ</div>
                 <div class="d-flex gap-2">
                     {{ form.submit(class="btn btn-primary") }}
                     <a href="{{ url_for('assets.dashboard') }}" class="btn btn-secondary">Отмена</a>
@@ -46,14 +49,68 @@
         </div>
     </div></div></div>
 </div>
-<script src="{{ url_for('static', filename='js/desktop/upload.js') }}"></script>
+
+<style>
+.file-info-box {
+    background: #d1e7dd;
+    border: 1px solid #a3cfbb;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    color: #0f5132;
+}
+.info-box {
+    background: #cfe2ff;
+    border: 1px solid #9ec5fe;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    color: #052c65;
+}
+</style>
+
 <script>
+// Показываем информацию о выбранном файле
 document.getElementById('fileInput').addEventListener('change', function() {
-    const info = document.getElementById('fileInfo');
-    const name = document.getElementById('fileName');
+    const fileInfo = document.getElementById('fileInfo');
+    const fileName = document.getElementById('fileName');
+    const fileSize = document.getElementById('fileSize');
+
     if (this.files.length > 0) {
-        name.textContent = 'Выбран файл: ' + this.files[0].name;
-        info.classList.remove('d-none');
+        const file = this.files[0];
+        fileName.textContent = file.name;
+
+        // Форматируем размер
+        if (file.size < 1024) {
+            fileSize.textContent = file.size + ' B';
+        } else if (file.size < 1024 * 1024) {
+            fileSize.textContent = (file.size / 1024).toFixed(1) + ' KB';
+        } else {
+            fileSize.textContent = (file.size / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        fileInfo.classList.remove('d-none');
+    } else {
+        fileInfo.classList.add('d-none');
+    }
+});
+
+// Drag-and-drop
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('dragover', function(e) {
+    e.preventDefault();
+    this.classList.add('dragover');
+});
+dropZone.addEventListener('dragleave', function() {
+    this.classList.remove('dragover');
+});
+dropZone.addEventListener('drop', function(e) {
+    e.preventDefault();
+    this.classList.remove('dragover');
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+        document.getElementById('fileInput').files = files;
+        document.getElementById('fileInput').dispatchEvent(new Event('change'));
     }
 });
 </script>
