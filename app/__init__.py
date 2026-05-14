@@ -4,6 +4,7 @@ from app.config import Config
 from app.extensions import db
 from app.extensions import login_manager
 from flask_migrate import Migrate
+from datetime import datetime
 
 
 migrate = Migrate()
@@ -25,6 +26,10 @@ def create_app(config_class=Config):
     def load_user(user_id):
         from app.models.user import User
         return User.query.get(int(user_id))
+
+    @app.context_processor
+    def inject_now():
+        return {'now': datetime.utcnow()}
 
     from app.auth import bp as auth_bp
     app.register_blueprint(auth_bp, url_prefix='/auth')
