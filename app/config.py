@@ -11,4 +11,5 @@ class Config:
 
     BASE_DIR = os.path.abspath(os.path.dirname(os.path.abspath(__file__)))
     UPLOAD_FOLDER = os.path.join(BASE_DIR, 'static', 'uploads')
+    DEMO_UPLOAD_FOLDER = os.path.join(BASE_DIR, 'static', 'uploads', 'demo_glb')
     MAX_CONTENT_LENGTH = 100 * 1024 * 1024

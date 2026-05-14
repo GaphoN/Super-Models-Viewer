@@ -1,52 +1,128 @@
+<!-- app/templates/assets/dashboard.html -->
 {% extends "base.html" %}
-{% block title %}Мои ассеты{% endblock %}
+{% block title %}Мои ассеты — Super Models Viewer{% endblock %}
 {% block content %}
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2><i class="bi bi-collection"></i> Мои 3D-модели</h2>
-        <a href="{{ url_for('assets.upload') }}" class="btn btn-primary"><i class="bi bi-cloud-upload"></i> Загрузить</a>
+        <a href="{{ url_for('assets.upload') }}" class="btn btn-primary">
+            <i class="bi bi-cloud-upload"></i> Загрузить
+        </a>
     </div>
-    {% if assets.items %}
-        <div class="card"><div class="card-body p-0">
-            <table class="table table-hover mb-0">
-                <thead class="table-light"><tr><th></th><th>Название</th><th>Размер</th><th>Статус</th><th>Загружен</th><th>Действия</th></tr></thead>
-                <tbody>
-                    {% for asset in assets.items %}
-                    <tr>
-                        <td><i class="bi bi-box text-muted" style="font-size: 2rem;"></i></td>
-                        <td>
-                            <a href="{{ url_for('assets.detail', id=asset.id) }}">{{ asset.get_display_name() }}</a>
-                            {% if asset.description %}<br><small class="text-muted">{{ asset.description|truncate(100) }}</small>{% endif %}
-                        </td>
-                        <td>{{ asset.get_formatted_size() }}</td>
-                        <td>
-                            {% if asset.status == 'completed' %}<span class="badge bg-success">Готов</span>
-                            {% elif asset.status == 'processing' %}<span class="badge bg-warning">Обработка</span>
-                            {% elif asset.status == 'failed' %}<span class="badge bg-danger">Ошибка</span>
-                            {% else %}<span class="badge bg-secondary">В очереди</span>{% endif %}
-                        </td>
-                        <td>{{ asset.created_at.strftime('%d.%m.%Y') }}</td>
-                        <td>
-                            <a href="{{ url_for('assets.detail', id=asset.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a>
-                            {% if asset.is_ready() %}
-                                <a href="{{ url_for('ar_preview.web_ar_viewer', asset_id=asset.id) }}" class="btn btn-sm btn-outline-success"><i class="bi bi-camera"></i></a>
-                                <a href="{{ url_for('assets.download', id=asset.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-download"></i></a>
-                            {% endif %}
-                            <button class="btn btn-sm btn-outline-danger" onclick="deleteAsset({{ asset.id }})"><i class="bi bi-trash"></i></button>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div></div>
-    {% else %}
+
+    <!-- ===== ДЕМО-МОДЕЛИ ===== -->
+    {% if demo_assets %}
+    <div class="demo-section mb-4">
+        <h5 class="mb-3"><i class="bi bi-star-fill text-warning"></i> Демо-модели</h5>
+        <div class="row">
+            {% for demo in demo_assets %}
+            <div class="col-md-4 mb-3">
+                <div class="card demo-card h-100">
+                    <div class="card-body text-center">
+                        <div class="demo-preview bg-light rounded d-flex align-items-center justify-content-center" style="height: 150px;">
+                            <i class="bi bi-box display-3 text-primary"></i>
+                        </div>
+                        <h5 class="mt-3">{{ demo.get_display_name() }}</h5>
+                        <p class="text-muted small">Демо-модель</p>
+                        <div class="d-flex justify-content-center gap-2">
+                            <button class="btn btn-sm btn-outline-primary" onclick="openDemo3D({{ demo.id }})">
+                                <i class="bi bi-eye"></i> 3D
+                            </button>
+                            <a href="/ar/viewer-demo/{{ demo.id }}" class="btn btn-sm btn-success">
+                                <i class="bi bi-camera"></i> AR
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ===== ОБЫЧНЫЕ МОДЕЛИ ===== -->
+    {% set user_list = assets.items | selectattr('is_demo', 'equalto', false) | list %}
+    {% if user_list %}
+    <h5 class="mb-3"><i class="bi bi-person"></i> Мои модели</h5>
+    <div class="card"><div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead class="table-light"><tr><th></th><th>Название</th><th>Размер</th><th>Статус</th><th>Загружен</th><th>Действия</th></tr></thead>
+            <tbody>
+                {% for asset in user_list %}
+                <tr>
+                    <td><i class="bi bi-box text-muted" style="font-size: 2rem;"></i></td>
+                    <td><a href="{{ url_for('assets.detail', id=asset.id) }}">{{ asset.get_display_name() }}</a></td>
+                    <td>{{ asset.get_formatted_size() }}</td>
+                    <td>
+                        {% if asset.status == 'completed' %}<span class="badge bg-success">Готов</span>
+                        {% elif asset.status == 'processing' %}<span class="badge bg-warning">Обработка</span>
+                        {% elif asset.status == 'failed' %}<span class="badge bg-danger">Ошибка</span>
+                        {% else %}<span class="badge bg-secondary">В очереди</span>{% endif %}
+                    </td>
+                    <td>{{ asset.created_at.strftime('%d.%m.%Y') }}</td>
+                    <td>
+                        <a href="{{ url_for('assets.detail', id=asset.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a>
+                        {% if asset.is_ready() %}
+                            <a href="{{ url_for('ar_preview.web_ar_viewer', asset_id=asset.id) }}" class="btn btn-sm btn-outline-success"><i class="bi bi-camera"></i></a>
+                            <a href="{{ url_for('assets.download', id=asset.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-download"></i></a>
+                        {% endif %}
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteAsset({{ asset.id }})"><i class="bi bi-trash"></i></button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div></div>
+    {% endif %}
+
+    {% if not demo_list and not user_list %}
         <div class="card"><div class="card-body text-center py-5">
             <i class="bi bi-inbox display-1 text-muted"></i>
             <h4>Нет загруженных моделей</h4>
-            <a href="{{ url_for('assets.upload') }}" class="btn btn-primary">Загрузить</a>
+            <a href="{{ url_for('assets.upload') }}" class="btn btn-primary mt-3">Загрузить первую</a>
         </div></div>
     {% endif %}
 </div>
+
+<!-- Модальное окно 3D-просмотра для демо-моделей -->
+<div class="modal fade" id="viewer3dModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-star-fill text-warning me-2"></i><span id="demoModelTitle">3D просмотр</span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div id="viewer3dContainer" style="width:100%;height:70vh;">
+                    <div class="viewer-loading">
+                        <div class="spinner-border"></div>
+                        <p>Загрузка демо-модели...</p>
+                    </div>
+                    <div class="viewer-stats" style="display:none;">
+                        Полигонов: <span id="polyCount">—</span>
+                    </div>
+                    <div class="viewer-fullscreen-btn" title="Полный экран (F)">
+                        <i class="bi bi-arrows-fullscreen"></i>
+                    </div>
+                    <div class="viewer-controls-hint" style="display:none;">
+                        <div class="hint-title"><i class="bi bi-mouse"></i> Управление</div>
+                        <div><span class="hint-icon">🖱️</span> Вращение — левая кнопка</div>
+                        <div><span class="hint-icon">🔍</span> Масштаб — колёсико</div>
+                        <div><span class="hint-icon">✋</span> Перемещение — правая кнопка</div>
+                        <div><span class="hint-icon">📱</span> Сброс вида — <kbd>R</kbd></div>
+                        <div style="margin-top:6px; opacity:0.5; font-size:11px;">Исчезнет через 8 секунд</div>
+                    </div>
+                    <div class="viewer-progress">
+                        <div class="viewer-progress-bar" id="viewerProgressBar"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
 function deleteAsset(id) {
     if (confirm('Удалить ассет?')) {
@@ -55,6 +131,36 @@ function deleteAsset(id) {
         f.action = '/assets/asset/' + id + '/delete';
         document.body.appendChild(f);
         f.submit();
+    }
+}
+
+function openDemo3DViewer(assetId, modelName) {
+    document.getElementById('demoModelTitle').textContent = modelName;
+    open3DViewer(assetId);
+}
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="{{ url_for('static', filename='js/desktop/viewer3d.js') }}"></script>
+
+<script>
+async function openDemo3D(demoId) {
+    const modal = new bootstrap.Modal(document.getElementById('viewer3dModal'));
+    modal.show();
+    const container = document.getElementById('viewer3dContainer');
+    resetViewerUI(container);
+
+    try {
+        const response = await fetch(`/ar/api/demo-model/${demoId}`);
+        const data = await response.json();
+        if (!data.glb_url) throw new Error('URL не получен');
+        await initViewer(container, data.glb_url);
+    } catch(e) {
+        showViewerError(container, e.message);
     }
 }
 </script>

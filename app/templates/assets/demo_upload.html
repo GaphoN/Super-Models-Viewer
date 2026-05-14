@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Загрузка демо-моделей — Super Models Viewer{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h4><i class="bi bi-star-fill"></i> Загрузка демо-моделей</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST" enctype="multipart/form-data">
+                        {{ form.hidden_tag() }}
+                        <div class="upload-zone mb-4" id="dropZone">
+                            <div class="text-center">
+                                <i class="bi bi-cloud-arrow-up display-3 text-warning"></i>
+                                <h5>Загрузите GLB файл</h5>
+                                <p class="text-muted">Только готовые .glb модели</p>
+                                {{ form.asset_file(class="form-control d-none", id="fileInput", accept=".fbx,.obj,.glb") }}
+                                <p class="text-muted">Поддерживаются FBX, OBJ, GLB — авто-конвертация в GLB</p>
+                                <button type="button" class="btn btn-outline-warning"
+                                        onclick="event.stopPropagation(); document.getElementById('fileInput').click()">
+                                    Выбрать файл
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="fileInfo" class="file-info-box d-none">
+                            <span id="fileName"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Название модели (будет видно всем)</label>
+                            {{ form.display_name(class="form-control", placeholder="Например: Красный спорткар") }}
+                            {% if form.display_name.errors %}
+                                <div class="text-danger small">{{ form.display_name.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            {{ form.submit(class="btn btn-warning") }}
+                            <a href="{{ url_for('assets.dashboard') }}" class="btn btn-secondary">К панели</a>
+                        </div>
+                    </form>
+
+                    {% if demo_assets %}
+                    <hr>
+                    <h5>Существующие демо-модели:</h5>
+                    <table class="table">
+                        <thead><tr><th>Название</th><th>Файл</th></tr></thead>
+                        <tbody>
+                            {% for asset in demo_assets %}
+                            <tr>
+                                <td>{{ asset.display_name }}</td>
+                                <td><small class="text-muted">{{ asset.original_filename }}</small></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

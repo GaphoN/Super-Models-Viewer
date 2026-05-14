@@ -277,10 +277,7 @@ footer p {
 /* ===== ГЛАВНАЯ СТРАНИЦА ===== */
 .display-4 {
     font-weight: 800;
-    background: var(--gradient-hero);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    color: var(--accent);
 }
 
 .lead {

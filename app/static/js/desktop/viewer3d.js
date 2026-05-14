@@ -86,7 +86,14 @@ async function initViewer(container, modelUrl) {
     fullscreenBtn.className = 'viewer-fullscreen-btn';
     fullscreenBtn.title = 'Полный экран (F)';
     fullscreenBtn.innerHTML = '<i class="bi bi-arrows-fullscreen"></i>';
-    fullscreenBtn.onclick = toggleFullscreen;
+    fullscreenBtn.onclick = function() {
+    const container = document.getElementById('viewer3dContainer');
+    if (document.fullscreenElement) {
+        document.exitFullscreen();
+    } else {
+        container.requestFullscreen();
+    }
+};
     container.appendChild(fullscreenBtn);
 
     const controlsHint = document.createElement('div');

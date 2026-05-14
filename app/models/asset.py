@@ -15,6 +15,7 @@ class Asset(db.Model):
     error_message = db.Column(db.Text, nullable=True)
     display_name = db.Column(db.String(256), nullable=True)
     description = db.Column(db.Text, nullable=True)
+    is_demo = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     processed_at = db.Column(db.DateTime, nullable=True)
@@ -36,6 +37,23 @@ class Asset(db.Model):
 
     def is_ready(self):
         return self.status == 'completed' and self.glb_path is not None
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'original_filename': self.original_filename,
+            'display_name': self.get_display_name(),
+            'description': self.description,
+            'file_size': self.file_size,
+            'formatted_size': self.get_formatted_size(),
+            'poly_count': self.poly_count,
+            'status': self.status,
+            'is_ready': self.is_ready(),
+            'is_demo': self.is_demo,
+            'error_message': self.error_message,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'processed_at': self.processed_at.isoformat() if self.processed_at else None
+        }
 
     def __repr__(self):
         return f'<Asset {self.original_filename}>'
